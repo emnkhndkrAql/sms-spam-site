@@ -45,13 +45,25 @@ def classify(m: Msg, req: Request):
     limit(req)
     p = float(MODEL.predict_proba([m.text])[0][1])
     pred = "spam" if p >= 0.5 else "ham"
-    store.add({"text": mask(m.text), "pred": pred, "prob": round(p, 4), "lang": lang(m.text), "client_id": m.client_id, "source": "classify"})
+    store.add({
+        "text": mask(m.text),
+        "pred": pred,
+        "prob": round(p, 4),
+        "lang": lang(m.text),
+        "client_id": m.client_id,
+        "source": "classify",
+    })
     return {"label": pred}
 
 
 @app.get("/api/history")
-def history(client_id: str):
-    return [{k: r[k] for k in ["ts", "text", "pred"]} for r in store.history(client_id, 12)]
+def history(client_id: str | None = None, limit_n: int = 12):
+    limit_n = max(1, min(limit_n, 50))
+    if client_id:
+        rows = store.history(client_id, limit_n)
+    else:
+        rows = sorted(store.all(), key=lambda r: r.get("ts", 0), reverse=True)[:limit_n]
+    return [{k: r[k] for k in ["ts", "text", "pred"]} for r in rows]
 
 
 @app.get("/api/stats")
@@ -66,10 +78,18 @@ def export(x_admin_token: str = Header("")):
     if x_admin_token != ADMIN:
         raise HTTPException(401, "Wrong admin password")
     o = io.StringIO()
-    w = csv.DictWriter(o, fieldnames=["id", "ts", "text", "pred", "prob", "lang", "client_id", "source"], extrasaction="ignore")
+    w = csv.DictWriter(
+        o,
+        fieldnames=["id", "ts", "text", "pred", "prob", "lang", "client_id", "source"],
+        extrasaction="ignore",
+    )
     w.writeheader()
     w.writerows(store.all())
-    return Response("\ufeff" + o.getvalue(), media_type="text/csv", headers={"Content-Disposition": "attachment; filename=sms_data.csv"})
+    return Response(
+        "\ufeff" + o.getvalue(),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=sms_data.csv"},
+    )
 
 
 @app.get("/admin")
