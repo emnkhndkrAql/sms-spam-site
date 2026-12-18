@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+scikit-learn>=1.4
+pandas
+joblib
+requests
