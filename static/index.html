@@ -30,7 +30,7 @@ footer{text-align:center;padding:16px;color:var(--mut);font-size:12px;border-top
 <div class="top"><div class="left"><div class="lbl">CHECK YOUR SMS</div><textarea id="txt" maxlength="1000" placeholder="Paste or type your SMS message here to check if it's spam..."></textarea><div class="cnt"><span id="cnt">0</span>/1000</div><button class="btn" id="go">🔍 CLASSIFY SMS</button></div>
 <div class="right"><div class="rc" id="rc"><div class="lbl" style="display:inline-block">CLASSIFICATION RESULT</div><div class="mut" style="padding:30px 0">📊 Results will appear here</div></div></div></div>
 <div class="sec"><div class="lbl">CLASSIFICATION HISTORY</div><div class="hist" id="hist"><div class="mut">No messages checked yet.</div></div></div>
-<footer>Built with ❤️ using <b>FastAPI</b> &amp; <b>Scikit-learn</b><br>ExtraTreesClassifier Model with TF-IDF Vectorization</footer>
+<footer>Built with ❤️ using <b>FastAPI</b> &amp; <b>Scikit-learn</b><br>SVM (Support Vector Machine) Model with TF-IDF Vectorization</footer>
 <script>
 const $=id=>document.getElementById(id);
 let cid=localStorage.getItem("cid");if(!cid){cid=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem("cid",cid)}
@@ -40,7 +40,7 @@ const post=(u,b)=>api(u,{method:"POST",headers:{"Content-Type":"application/json
 function ago(t){const s=Math.floor(Date.now()/1000-t);if(s<60)return"just now";if(s<3600)return Math.floor(s/60)+" min ago";if(s<86400)return Math.floor(s/3600)+" hr ago";return Math.floor(s/86400)+" day ago"}
 $("txt").oninput=()=>$("cnt").textContent=$("txt").value.length;
 async function stats(){try{const s=await api("/api/stats");$("s1").textContent=s.total;$("s2").textContent=s.spam;$("s3").textContent=s.safe}catch(e){}}
-async function hist(){try{const h=await api("/api/history?limit_n=12");$("hist").innerHTML=h.length?h.map(r=>`<div class="hc"><span class="badge ${r.pred}">${r.pred=="spam"?"SPAM":"NOT SPAM"}</span>${esc(r.text.slice(0,80))}${r.text.length>80?"...":""}<small>${ago(r.ts)}</small></div>`).join(""):`<div class="mut">No messages checked yet.</div>`}catch(e){}}
+async function hist(){try{const h=await api("/api/history?client_id="+cid);if(h.length)$("hist").innerHTML=h.map(r=>`<div class="hc"><span class="badge ${r.pred}">${r.pred=="spam"?"SPAM":"NOT SPAM"}</span>${esc(r.text.slice(0,80))}${r.text.length>80?"...":""}<small>${ago(r.ts)}</small></div>`).join("")}catch(e){}}
 function reset(){$("txt").value="";$("cnt").textContent=0;$("rc").innerHTML='<div class="lbl" style="display:inline-block">CLASSIFICATION RESULT</div><div class="mut" style="padding:30px 0">📊 Results will appear here</div>'}
 $("go").onclick=async()=>{const t=$("txt").value.trim();if(!t)return;$("go").disabled=true;
 try{const r=await post("/api/classify",{text:t,client_id:cid}),sp=r.label=="spam";
