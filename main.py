@@ -1,5 +1,6 @@
 import csv, io, os, re, time, collections
 from pathlib import Path
+from typing import Optional
 import joblib
 from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, Response
@@ -57,12 +58,12 @@ def classify(m: Msg, req: Request):
 
 
 @app.get("/api/history")
-def history(client_id: str | None = None, limit_n: int = 12):
+def history(client_id: Optional[str] = None, limit_n: int = 12):
     limit_n = max(1, min(limit_n, 50))
     if client_id:
         rows = store.history(client_id, limit_n)
     else:
-        rows = sorted(store.all(), key=lambda r: r.get("ts", 0), reverse=True)[:limit_n]
+        rows = sorted(store.all(), key=lambda r: (r.get("ts", 0), r.get("id", 0)), reverse=True)[:limit_n]
     return [{k: r[k] for k in ["ts", "text", "pred"]} for r in rows]
 
 
